@@ -1,4 +1,4 @@
-import { defineBackground } from 'wxt/sandbox';
+import { defineBackground } from 'wxt/utils/define-background';
 import { getSettings } from '../lib/settings';
 import { translate } from '../lib/translator';
 import { buildNote } from '../lib/markdown';

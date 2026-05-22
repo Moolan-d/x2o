@@ -1,4 +1,4 @@
-import { defineContentScript } from 'wxt/sandbox';
+import { defineContentScript } from 'wxt/utils/define-content-script';
 import { isXArticlePage, scrapeArticle } from '../lib/scraper';
 import { htmlToMarkdown } from '../lib/markdown';
 import { detectXTheme, watchThemeChanges, applyTheme } from '../lib/theme';
@@ -63,6 +63,13 @@ export default defineContentScript({
     });
 
     observer.observe(document.body, { childList: true, subtree: true });
+
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message.type === 'TRIGGER_CAPTURE') {
+        handleCapture().then(() => sendResponse({ ok: true }));
+        return true;
+      }
+    });
 
     ctx.onInvalidated(() => {
       observer.disconnect();
