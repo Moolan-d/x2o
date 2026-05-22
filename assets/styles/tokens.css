@@ -1,0 +1,59 @@
+/* === Dark Mode (Cinema Dark) - Default === */
+:root,
+[data-x-theme="default"],
+[data-x-theme="dim"],
+[data-x-theme="lights-out"] {
+  --bg-deep: #020203;
+  --bg-base: #0a0a0f;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.08);
+  --foreground: #EDEDEF;
+  --foreground-muted: #8A8F98;
+  --accent: #5E6AD2;
+  --accent-light: #8B93E8;
+  --accent-glow: rgba(94, 106, 210, 0.15);
+  --success: #22C55E;
+  --success-glow: rgba(34, 197, 94, 0.5);
+  --error: #EF4444;
+  --error-glow: rgba(239, 68, 68, 0.5);
+  --purple: #8B5CF6;
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Dark blue variant */
+[data-x-theme="default"] {
+  --bg-deep: #15202A;
+  --bg-base: #192734;
+}
+
+/* Dark gray variant */
+[data-x-theme="dim"] {
+  --bg-deep: #161C22;
+  --bg-base: #1E2732;
+}
+
+/* Pure black variant */
+[data-x-theme="lights-out"] {
+  --bg-deep: #000000;
+  --bg-base: #0a0a0f;
+}
+
+/* === Light Mode === */
+[data-x-theme="light"] {
+  --bg-deep: #F8FAFC;
+  --bg-base: #FFFFFF;
+  --surface: rgba(0, 0, 0, 0.02);
+  --surface-hover: rgba(0, 0, 0, 0.05);
+  --border: rgba(0, 0, 0, 0.08);
+  --foreground: #0F172A;
+  --foreground-muted: #64748B;
+  --accent: #4F46E5;
+  --accent-light: #6366F1;
+  --accent-glow: rgba(79, 70, 229, 0.1);
+  --success: #16A34A;
+  --success-glow: rgba(22, 163, 74, 0.3);
+  --error: #DC2626;
+  --error-glow: rgba(220, 38, 38, 0.3);
+  --purple: #7C3AED;
+}
