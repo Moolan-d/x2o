@@ -1,0 +1,99 @@
+import { getHistory } from '../../lib/history';
+import { HistoryEntry } from '../../lib/types';
+
+async function init() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const isXArticle = tab?.url?.includes('x.com/') || tab?.url?.includes('twitter.com/');
+
+  updateStatus(isXArticle, tab?.title || '');
+  await loadHistory();
+
+  const actionBtn = document.getElementById('actionBtn') as HTMLButtonElement;
+  if (isXArticle) {
+    actionBtn.disabled = false;
+    actionBtn.addEventListener('click', handleCapture);
+  }
+
+  document.getElementById('settingsBtn')?.addEventListener('click', openSettings);
+  document.getElementById('settingsLink')?.addEventListener('click', openSettings);
+  document.getElementById('vaultLink')?.addEventListener('click', openVault);
+}
+
+function updateStatus(isActive: boolean, title: string) {
+  const dot = document.getElementById('statusDot')!;
+  const titleEl = document.getElementById('statusTitle')!;
+  const subtitleEl = document.getElementById('statusSubtitle')!;
+
+  if (isActive) {
+    dot.className = 'popup-status-dot active';
+    titleEl.textContent = '检测到 X Article';
+    subtitleEl.textContent = title.substring(0, 40) + (title.length > 40 ? '...' : '');
+  } else {
+    dot.className = 'popup-status-dot inactive';
+    titleEl.textContent = '未检测到 X Article';
+    subtitleEl.textContent = '请在 X Article 页面使用';
+  }
+}
+
+async function loadHistory() {
+  const history = await getHistory();
+  const list = document.getElementById('historyList')!;
+  list.innerHTML = '';
+
+  if (history.length === 0) {
+    list.innerHTML = '<div style="font-size:12px;color:var(--foreground-muted);text-align:center;padding:12px">暂无记录</div>';
+    return;
+  }
+
+  for (const entry of history.slice(0, 5)) {
+    list.appendChild(createHistoryItem(entry));
+  }
+}
+
+function createHistoryItem(entry: HistoryEntry): HTMLElement {
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  const icon = getStatusIcon(entry.status);
+  const time = formatTime(entry.timestamp);
+  item.innerHTML = `${icon}<span class="history-item-title">${escapeHtml(entry.title)}</span><span class="history-item-time">${time}</span>`;
+  return item;
+}
+
+function getStatusIcon(status: string): string {
+  switch (status) {
+    case 'success': return '<svg viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>';
+    case 'error': return '<svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+    case 'in-progress': return '<svg viewBox="0 0 24 24" fill="none" stroke="#5E6AD2" stroke-width="2.5" class="spinning"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+    default: return '';
+  }
+}
+
+function formatTime(isoString: string): string {
+  const date = new Date(isoString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
+}
+
+async function handleCapture() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id) return;
+  chrome.tabs.sendMessage(tab.id, { type: 'TRIGGER_CAPTURE' });
+  window.close();
+}
+
+function openSettings() { chrome.runtime.openOptionsPage(); }
+function openVault() { chrome.runtime.openOptionsPage(); }
+
+function escapeHtml(str: string): string {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+init();
