@@ -8,6 +8,24 @@ const turndown = new TurndownService({
   emDelimiter: '*',
 });
 
+turndown.addRule('boldSpan', {
+  filter: (node) => {
+    if (node.nodeName !== 'SPAN') return false;
+    const style = (node as HTMLSpanElement).getAttribute('style') || '';
+    return /font-weight:\s*(bold|[6-9]\d\d)/.test(style);
+  },
+  replacement: (content) => `**${content}**`,
+});
+
+turndown.addRule('italicSpan', {
+  filter: (node) => {
+    if (node.nodeName !== 'SPAN') return false;
+    const style = (node as HTMLSpanElement).getAttribute('style') || '';
+    return /font-style:\s*italic/.test(style);
+  },
+  replacement: (content) => `*${content}*`,
+});
+
 turndown.addRule('links', {
   filter: 'a',
   replacement: (content, node) => {
@@ -35,12 +53,86 @@ turndown.addRule('images', {
   replacement: (content, node) => {
     const src = (node as HTMLImageElement).getAttribute('src') || '';
     const alt = (node as HTMLImageElement).getAttribute('alt') || 'image';
-    return `![${alt}](${src})`;
+    if (!src) return '';
+
+    const parent = node.parentElement;
+    let caption = '';
+    if (parent) {
+      const captionEl = parent.querySelector('[data-block="true"] span, figcaption');
+      if (captionEl?.textContent) {
+        caption = captionEl.textContent.trim();
+      }
+    }
+
+    const captionLine = caption ? `\n*${caption}*` : '';
+    return `![${alt}](${src})${captionLine}`;
+  },
+});
+
+turndown.addRule('xStrikethrough', {
+  filter: (node) => {
+    if (node.nodeName === 'DEL' || node.nodeName === 'S') return true;
+    if (node.nodeName === 'SPAN') {
+      const style = (node as HTMLSpanElement).getAttribute('style') || '';
+      return /text-decoration:\s*line-through/.test(style);
+    }
+    return false;
+  },
+  replacement: (content) => `~~${content.trim()}~~`,
+});
+
+turndown.addRule('xCodeBlock', {
+  filter: (node) => {
+    if (node.nodeName === 'PRE') {
+      return !(node.firstChild && node.firstChild.nodeName === 'CODE');
+    }
+    if (node.nodeName === 'DIV') {
+      const style = (node as HTMLElement).getAttribute('style') || '';
+      return /font-family:\s*(monospace|Consolas|Menlo|Courier)/i.test(style);
+    }
+    return false;
+  },
+  replacement: (content, node) => {
+    const className = (node as HTMLElement).getAttribute('class') || '';
+    const langMatch = className.match(/language-(\S+)/);
+    const lang = langMatch ? langMatch[1] : '';
+    const code = (node as HTMLElement).textContent || content;
+    return `\n\n\`\`\`${lang}\n${code.replace(/\n$/, '')}\n\`\`\`\n\n`;
+  },
+});
+
+turndown.addRule('xEmbeddedTweet', {
+  filter: (node) => {
+    return (
+      node.nodeName === 'ARTICLE' &&
+      (node as HTMLElement).getAttribute('data-testid') === 'tweet'
+    );
+  },
+  replacement: (content, node) => {
+    const timeLink = (node as HTMLElement).querySelector('a[href*="/status/"]');
+    const tweetUrl = timeLink
+      ? `https://x.com${timeLink.getAttribute('href')}`
+      : '';
+    const urlSuffix = tweetUrl ? `\n> [View tweet](${tweetUrl})` : '';
+    const quoted = content.trim().replace(/^/gm, '> ');
+    return `\n\n${quoted}${urlSuffix}\n\n`;
   },
 });
 
 export function htmlToMarkdown(html: string): string {
-  return turndown.turndown(html).trim();
+  let md = turndown.turndown(html).trim();
+  // Remove X Article image placeholder text
+  md = md.replace(/XIMGPH_\d+/g, '');
+  // Remove orphaned formatting delimiters
+  md = md.replace(/\*{2,}\s*\*{2,}/g, '');
+  md = md.replace(/~~\s*~~/g, '');
+  // Fix broken headings: "## \n Content" → "## Content"
+  md = md.replace(/^(#{1,6})[ \t]*\n+[ \t]*([^\n]+)$/gm, '$1 $2');
+  // Fix link-wrapped images broken by turndown: "[\n\n![...](...)\n\n](...)" → "[![...](...)](...)"
+  md = md.replace(/\[\s+!\[/g, '[![').replace(/\)\s+\]\(/g, ')](');
+  // Collapse multiple blank lines
+  md = md.replace(/\n{3,}/g, '\n\n');
+  return md;
 }
 
 export function replaceImageUrls(
@@ -57,6 +149,25 @@ export function replaceImageUrls(
   return result;
 }
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  'en': 'English',
+  'zh': '中文',
+  'zh-CN': '中文简体',
+  'zh-TW': '中文繁體',
+  'ja': '日本語',
+  'ko': '한국어',
+  'es': 'Español',
+  'fr': 'Français',
+  'de': 'Deutsch',
+  'pt': 'Português',
+  'ru': 'Русский',
+  'ar': 'العربية',
+};
+
+function langName(code: string): string {
+  return LANGUAGE_NAMES[code] || code;
+}
+
 export function buildNote(
   article: ScrapedArticle,
   originalMarkdown: string,
@@ -66,16 +177,22 @@ export function buildNote(
     targetLanguage: string;
     llmProvider: string;
     imageMap: Map<string, string>;
+    translatedTitle?: string;
   }
 ): string {
-  const { sourceLanguage, targetLanguage, llmProvider, imageMap } = settings;
+  const { sourceLanguage, targetLanguage, llmProvider, imageMap, translatedTitle } = settings;
 
   const original = replaceImageUrls(originalMarkdown, imageMap);
   const translated = replaceImageUrls(translatedMarkdown, imageMap);
 
+  const displayTitle = translatedTitle
+    ? `${translatedTitle}（${article.title}）`
+    : article.title;
+
   const frontmatter = [
     '---',
-    `title: "${escapeYaml(article.title)}"`,
+    `title: "${escapeYaml(displayTitle)}"`,
+    `original_title: "${escapeYaml(article.title)}"`,
     `author: "${escapeYaml(article.authorHandle)}"`,
     `source: "${article.url}"`,
     `date_captured: "${article.scrapedAt.split('T')[0]}"`,
@@ -97,21 +214,21 @@ export function buildNote(
   return [
     frontmatter,
     '',
-    `# ${article.title}`,
+    `# ${displayTitle}`,
     '',
     `> 作者: [${article.authorHandle}](${article.url.split('/status')[0]}) | [原文链接](${article.url})`,
     '',
     '---',
     '',
-    `## 原文 (${sourceLanguage})`,
+    `## 翻译（${langName(targetLanguage)}）`,
     '',
-    original,
+    translated,
     '',
     '---',
     '',
-    `## 翻译 (${targetLanguage})`,
+    `## 原文（${langName(sourceLanguage)}）`,
     '',
-    translated,
+    original,
     videoSection,
   ].join('\n');
 }

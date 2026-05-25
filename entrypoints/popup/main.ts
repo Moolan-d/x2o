@@ -1,5 +1,5 @@
 import { getHistory } from '../../lib/history';
-import { HistoryEntry } from '../../lib/types';
+import { HistoryEntry, LogEntry } from '../../lib/types';
 
 async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -17,6 +17,8 @@ async function init() {
   document.getElementById('settingsBtn')?.addEventListener('click', openSettings);
   document.getElementById('settingsLink')?.addEventListener('click', openSettings);
   document.getElementById('vaultLink')?.addEventListener('click', openVault);
+  document.getElementById('logCloseBtn')?.addEventListener('click', closeLogPanel);
+  document.getElementById('logExportBtn')?.addEventListener('click', exportLogs);
 }
 
 function updateStatus(isActive: boolean, title: string) {
@@ -56,6 +58,11 @@ function createHistoryItem(entry: HistoryEntry): HTMLElement {
   const icon = getStatusIcon(entry.status);
   const time = formatTime(entry.timestamp);
   item.innerHTML = `${icon}<span class="history-item-title">${escapeHtml(entry.title)}</span><span class="history-item-time">${time}</span>`;
+
+  if (entry.logs && entry.logs.length > 0) {
+    item.classList.add('has-logs');
+    item.addEventListener('click', () => openLogPanel(entry));
+  }
   return item;
 }
 
@@ -94,6 +101,51 @@ function escapeHtml(str: string): string {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+// --- Log Panel ---
+let currentLogs: LogEntry[] = [];
+let currentLogTitle = '';
+
+function openLogPanel(entry: HistoryEntry) {
+  currentLogs = entry.logs || [];
+  currentLogTitle = entry.title;
+  const panel = document.getElementById('logPanel')!;
+  const title = document.getElementById('logPanelTitle')!;
+  const body = document.getElementById('logBody')!;
+
+  title.textContent = entry.title.substring(0, 40) + (entry.title.length > 40 ? '...' : '');
+  body.innerHTML = '';
+
+  for (const log of currentLogs) {
+    const line = document.createElement('div');
+    line.className = `log-line log-line--${log.level}`;
+    const time = new Date(log.time);
+    const ts = `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`;
+    line.innerHTML = `<span class="log-line__time">${ts}</span><span class="log-line__step">${escapeHtml(log.step)}</span><span class="log-line__msg">${escapeHtml(log.message)}</span>`;
+    body.appendChild(line);
+  }
+
+  panel.classList.add('visible');
+}
+
+function closeLogPanel() {
+  document.getElementById('logPanel')!.classList.remove('visible');
+}
+
+function exportLogs() {
+  const lines = currentLogs.map(log => {
+    const time = new Date(log.time).toISOString();
+    return `[${time}] [${log.level.toUpperCase()}] [${log.step}] ${log.message}`;
+  });
+  const content = `# X Article Translator — Logs\n# Title: ${currentLogTitle}\n# Exported: ${new Date().toISOString()}\n\n${lines.join('\n')}`;
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `xat-logs-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 init();

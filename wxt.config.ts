@@ -9,7 +9,11 @@ export default defineConfig({
       'https://x.com/*',
       'https://api.anthropic.com/*',
       'https://api.openai.com/*',
-      'http://localhost:27123/*',
+      'https://api.deepseek.com/*',
+      'http://localhost:*/*',
+      'https://localhost:*/*',
+      'http://127.0.0.1:*/*',
+      'https://127.0.0.1:*/*',
     ],
     action: {
       default_popup: 'popup.html',

@@ -1,124 +1,208 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>X Article Translator - Settings</title>
+  <meta name="wxt.openInTab" content="true">
+  <title>X Article Translator — Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./options/style.css">
 </head>
-<body data-x-theme="default">
-  <div class="options-container">
-    <header class="options-header">
-      <h1>Settings</h1>
-      <p>Configure your X Article Translator</p>
+<body>
+  <!-- Noise grain overlay -->
+  <div class="grain-overlay"></div>
+
+  <!-- Ambient mesh gradient blobs -->
+  <div class="mesh-bg">
+    <div class="mesh-blob mesh-blob--amber"></div>
+    <div class="mesh-blob mesh-blob--indigo"></div>
+    <div class="mesh-blob mesh-blob--sage"></div>
+  </div>
+
+  <div class="page">
+    <!-- Header -->
+    <header class="page-header">
+      <div class="page-header__brand">
+        <div class="page-header__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-header__title">Settings</h1>
+          <p class="page-header__sub">X Article Translator</p>
+        </div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+        <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
     </header>
-    <div class="options-grid">
-      <section class="options-section span-2">
-        <div class="section-header">
-          <div class="section-icon llm-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+    <!-- Grid -->
+    <div class="grid">
+      <!-- LLM Card -->
+      <section class="card card--span-2 reveal" style="--delay: 0">
+        <div class="card__head">
+          <div class="card__icon card__icon--amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/>
-              <circle cx="8.5" cy="14.5" r="1.5" fill="currentColor"/>
-              <circle cx="15.5" cy="14.5" r="1.5" fill="currentColor"/>
+              <circle cx="8.5" cy="14.5" r="1.5" fill="currentColor" stroke="none"/>
+              <circle cx="15.5" cy="14.5" r="1.5" fill="currentColor" stroke="none"/>
             </svg>
           </div>
-          <div><h2>LLM Translation</h2><p>Configure AI model and API key</p></div>
-        </div>
-        <div class="form-grid-3">
-          <div class="form-group">
-            <label for="llmProvider">Provider</label>
-            <select id="llmProvider">
-              <option value="claude">Claude</option>
-              <option value="openai">OpenAI</option>
-              <option value="custom">Custom</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="llmModel">Model</label>
-            <select id="llmModel">
-              <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
-              <option value="claude-opus-4-7">claude-opus-4-7</option>
-              <option value="gpt-4o">gpt-4o</option>
-              <option value="gpt-4">gpt-4</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="llmApiKey">API Key</label>
-            <input type="password" id="llmApiKey" placeholder="sk-...">
+          <div>
+            <h2 class="card__title">LLM Translation</h2>
+            <p class="card__desc">AI model &amp; API configuration</p>
           </div>
         </div>
-        <div class="form-group" id="llmBaseUrlGroup" style="display:none">
-          <label for="llmBaseUrl">Base URL</label>
+
+        <div class="fields fields--3">
+          <div class="field">
+            <label class="field__label" for="llmProvider">Provider</label>
+            <div class="select-wrap">
+              <select id="llmProvider">
+                <option value="claude">Claude</option>
+                <option value="openai">OpenAI</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="llmModel">Model</label>
+            <div class="select-wrap">
+              <select id="llmModel">
+                <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+                <option value="claude-opus-4-7">claude-opus-4-7</option>
+                <option value="gpt-4o">gpt-4o</option>
+                <option value="gpt-4">gpt-4</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="llmApiKey">API Key</label>
+            <input type="password" id="llmApiKey" placeholder="sk-..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="field" id="llmBaseUrlGroup" style="display:none">
+          <label class="field__label" for="llmBaseUrl">Base URL</label>
           <input type="url" id="llmBaseUrl" placeholder="https://your-api.example.com">
         </div>
       </section>
-      <section class="options-section">
-        <div class="section-header">
-          <div class="section-icon lang-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+      <!-- Language Card -->
+      <section class="card reveal" style="--delay: 1">
+        <div class="card__head">
+          <div class="card__icon card__icon--sage">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
               <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
             </svg>
           </div>
-          <div><h2>Language</h2><p>Translation language pair</p></div>
+          <div>
+            <h2 class="card__title">Language</h2>
+            <p class="card__desc">Translation pair</p>
+          </div>
         </div>
-        <div class="language-pair">
-          <select id="sourceLanguage">
-            <option value="en">English</option><option value="zh">中文</option>
-            <option value="ja">日本語</option><option value="ko">한국어</option>
-            <option value="es">Español</option><option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-          </select>
-          <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5">
-            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
-          </svg>
-          <select id="targetLanguage">
-            <option value="zh-CN">中文 (简体)</option><option value="en">English</option>
-            <option value="ja">日本語</option><option value="ko">한국어</option>
-            <option value="es">Español</option><option value="fr">Français</option>
-            <option value="de">Deutsch</option>
-          </select>
+
+        <div class="lang-pair">
+          <div class="field">
+            <label class="field__label" for="sourceLanguage">From</label>
+            <div class="select-wrap">
+              <select id="sourceLanguage">
+                <option value="auto">Auto-detect</option>
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </div>
+          </div>
+          <div class="lang-pair__arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </div>
+          <div class="field">
+            <label class="field__label" for="targetLanguage">To</label>
+            <div class="select-wrap">
+              <select id="targetLanguage">
+                <option value="zh-CN">中文 (简体)</option>
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </div>
+          </div>
         </div>
       </section>
-      <section class="options-section">
-        <div class="section-header">
-          <div class="section-icon obsidian-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+
+      <!-- Obsidian Card -->
+      <section class="card reveal" style="--delay: 2">
+        <div class="card__head">
+          <div class="card__icon card__icon--violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
             </svg>
           </div>
-          <div><h2>Obsidian</h2><p>REST API connection</p></div>
+          <div>
+            <h2 class="card__title">Obsidian</h2>
+            <p class="card__desc">REST API connection</p>
+          </div>
         </div>
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label for="obsidianApiUrl">API Endpoint</label>
-            <input type="url" id="obsidianApiUrl" value="http://localhost:27123">
+
+        <div class="fields fields--2">
+          <div class="field">
+            <label class="field__label" for="obsidianApiUrl">API Endpoint</label>
+            <input type="url" id="obsidianApiUrl" value="http://127.0.0.1:27123">
           </div>
-          <div class="form-group">
-            <label for="obsidianApiToken">API Token</label>
-            <input type="password" id="obsidianApiToken" placeholder="Your Obsidian REST API token">
+          <div class="field">
+            <label class="field__label" for="obsidianApiToken">API Token</label>
+            <input type="password" id="obsidianApiToken" placeholder="Your REST API token" autocomplete="off">
           </div>
-          <div class="form-group">
-            <label for="obsidianSavePath">Save Path</label>
+          <div class="field">
+            <label class="field__label" for="obsidianSavePath">Save Path</label>
             <input type="text" id="obsidianSavePath" value="/X-Articles/">
           </div>
-          <div class="form-group">
-            <label for="obsidianImagePath">Image Path</label>
+          <div class="field">
+            <label class="field__label" for="obsidianImagePath">Image Path</label>
             <input type="text" id="obsidianImagePath" value="/X-Articles/assets/">
           </div>
         </div>
       </section>
-      <div class="options-actions">
-        <button class="btn-secondary" id="testBtn">
+
+      <!-- Actions -->
+      <div class="actions reveal" style="--delay: 3">
+        <button class="btn btn--ghost" id="testBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
           </svg>
           Test Connection
         </button>
-        <button class="btn-primary" id="saveBtn">Save Settings</button>
+        <button class="btn btn--primary" id="saveBtn">
+          Save Settings
+        </button>
       </div>
     </div>
   </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
   <script type="module" src="./options/main.ts"></script>
 </body>
 </html>

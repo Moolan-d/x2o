@@ -1,6 +1,6 @@
 export interface Settings {
   // LLM
-  llmProvider: 'claude' | 'openai' | 'custom';
+  llmProvider: 'claude' | 'openai' | 'deepseek' | 'custom';
   llmModel: string;
   llmApiKey: string;
   llmBaseUrl?: string; // for custom providers
@@ -23,9 +23,9 @@ export const DEFAULT_SETTINGS: Settings = {
   llmProvider: 'claude',
   llmModel: 'claude-sonnet-4-6',
   llmApiKey: '',
-  sourceLanguage: 'en',
+  sourceLanguage: 'auto',
   targetLanguage: 'zh-CN',
-  obsidianApiUrl: 'http://localhost:27123',
+  obsidianApiUrl: 'http://127.0.0.1:27123',
   obsidianApiToken: '',
   obsidianSavePath: '/X-Articles/',
   obsidianImagePath: '/X-Articles/assets/',
@@ -74,6 +74,13 @@ export interface PipelineResult {
   error?: string;
 }
 
+export interface LogEntry {
+  time: string;
+  level: 'info' | 'warn' | 'error';
+  step: string;
+  message: string;
+}
+
 export interface HistoryEntry {
   id: string;
   title: string;
@@ -82,6 +89,7 @@ export interface HistoryEntry {
   notePath?: string;
   error?: string;
   timestamp: string;
+  logs?: LogEntry[];
 }
 
 export type XTheme = 'light' | 'default' | 'dim' | 'lights-out';

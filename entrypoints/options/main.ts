@@ -3,14 +3,36 @@ import { ObsidianClient } from '../../lib/obsidian';
 import { Settings } from '../../lib/types';
 
 async function init() {
+  initTheme();
   await loadSettings();
   setupProviderToggle();
   setupActions();
 }
 
+// --- Theme ---
+function initTheme() {
+  const stored = localStorage.getItem('xat-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = stored || (prefersDark ? 'dark' : 'light');
+  applyTheme(theme);
+
+  document.getElementById('themeToggle')?.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = current === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem('xat-theme', next);
+  });
+}
+
+function applyTheme(theme: string) {
+  document.documentElement.setAttribute('data-theme', theme);
+}
+
+// --- Settings ---
 async function loadSettings() {
   const settings = await getSettings();
   (document.getElementById('llmProvider') as HTMLSelectElement).value = settings.llmProvider;
+  updateModelOptions(settings.llmProvider);
   (document.getElementById('llmModel') as HTMLSelectElement).value = settings.llmModel;
   (document.getElementById('llmApiKey') as HTMLInputElement).value = settings.llmApiKey;
   (document.getElementById('llmBaseUrl') as HTMLInputElement).value = settings.llmBaseUrl || '';
@@ -33,7 +55,7 @@ function setupProviderToggle() {
 
 function toggleBaseUrlField(provider: string) {
   const group = document.getElementById('llmBaseUrlGroup')!;
-  group.style.display = provider === 'custom' ? 'block' : 'none';
+  group.style.display = provider === 'custom' ? 'flex' : 'none';
 }
 
 function updateModelOptions(provider: string) {
@@ -49,6 +71,10 @@ function updateModelOptions(provider: string) {
       { value: 'gpt-4o', label: 'gpt-4o' },
       { value: 'gpt-4', label: 'gpt-4' },
       { value: 'gpt-4o-mini', label: 'gpt-4o-mini' },
+    ],
+    deepseek: [
+      { value: 'deepseek-v4-flash', label: 'deepseek-v4-flash' },
+      { value: 'deepseek-v4-pro', label: 'deepseek-v4-pro' },
     ],
     custom: [{ value: 'custom', label: 'Custom Model' }],
   };
@@ -79,25 +105,30 @@ async function handleSave() {
     obsidianImagePath: (document.getElementById('obsidianImagePath') as HTMLInputElement).value,
   };
   await saveSettings(settings);
-  showToast('Settings saved!', 'success');
+  showToast('Settings saved', 'success');
 }
 
 async function handleTest() {
   const settings = await getSettings();
   const client = new ObsidianClient(settings);
   const result = await client.checkConnection();
-  if (result.ok) { showToast('Obsidian connected!', 'success'); }
-  else { showToast(`Connection failed: ${result.error}`, 'error'); }
+  if (result.ok) {
+    showToast('Obsidian connected', 'success');
+  } else {
+    showToast(`Connection failed: ${result.error}`, 'error');
+  }
 }
 
 function showToast(message: string, type: 'success' | 'error') {
-  const existing = document.querySelector('.toast');
-  if (existing) existing.remove();
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
+  const toast = document.getElementById('toast')!;
   toast.textContent = message;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 3000);
+  toast.className = `toast ${type}`;
+  requestAnimationFrame(() => {
+    toast.classList.add('visible');
+  });
+  setTimeout(() => {
+    toast.classList.remove('visible');
+  }, 2800);
 }
 
 init();

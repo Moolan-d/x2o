@@ -1,4 +1,4 @@
-import { HistoryEntry } from './types';
+import { HistoryEntry, LogEntry } from './types';
 
 const HISTORY_KEY = 'x-article-translator-history';
 const MAX_HISTORY = 20;
@@ -32,6 +32,18 @@ export async function updateHistoryEntry(
   const index = history.findIndex((e) => e.id === id);
   if (index >= 0) {
     history[index] = { ...history[index], ...updates };
+    await chrome.storage.local.set({ [HISTORY_KEY]: history });
+  }
+}
+
+export async function appendHistoryLogs(
+  id: string,
+  logs: LogEntry[]
+): Promise<void> {
+  const history = await getHistory();
+  const index = history.findIndex((e) => e.id === id);
+  if (index >= 0) {
+    history[index].logs = logs;
     await chrome.storage.local.set({ [HISTORY_KEY]: history });
   }
 }

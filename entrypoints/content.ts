@@ -1,5 +1,5 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { isXArticlePage, scrapeArticle } from '../lib/scraper';
+import { scrapeArticle, isXArticlePage } from '../lib/scraper';
 import { htmlToMarkdown } from '../lib/markdown';
 import { detectXTheme, watchThemeChanges, applyTheme } from '../lib/theme';
 import { createFAB, resetFAB, showFABSuccess, showFABError } from '../components/fab';
@@ -8,17 +8,36 @@ export default defineContentScript({
   matches: ['https://x.com/*', 'https://twitter.com/*'],
   main(ctx) {
     let fabCleanup: (() => void) | null = null;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastUrl = '';
+
+    function isXPage(): boolean {
+      return window.location.hostname === 'x.com' || window.location.hostname === 'twitter.com';
+    }
 
     function init() {
-      if (fabCleanup) {
-        fabCleanup();
-        fabCleanup = null;
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
       }
 
-      if (!isXArticlePage()) return;
+      if (!isXPage()) return;
 
+      // FAB already in DOM on an article page — nothing to do
+      if (document.querySelector('.xat-fab') && isXArticlePage()) return;
+
+      // Not an article page — remove FAB if present
+      if (!isXArticlePage()) {
+        if (fabCleanup) {
+          fabCleanup();
+          fabCleanup = null;
+        }
+        return;
+      }
+
+      // Article page, no FAB — create it
       const theme = detectXTheme();
-      const { fab, destroy } = createFAB(handleCapture, theme);
+      const { destroy } = createFAB(handleCapture, theme);
       fabCleanup = destroy;
 
       watchThemeChanges((newTheme) => {
@@ -29,7 +48,9 @@ export default defineContentScript({
     async function handleCapture() {
       const article = scrapeArticle();
       if (!article) {
-        showFABError(document.querySelector('.xat-fab') as HTMLButtonElement);
+        const fab = document.querySelector('.xat-fab') as HTMLButtonElement;
+        showFABError(fab);
+        setTimeout(() => resetFAB(fab), 2000);
         return;
       }
 
@@ -59,9 +80,21 @@ export default defineContentScript({
     init();
 
     const observer = new MutationObserver(() => {
-      setTimeout(init, 500);
+      const url = location.href;
+      const urlChanged = url !== lastUrl;
+      if (urlChanged) lastUrl = url;
+
+      // SPA navigation: destroy old FAB, re-init
+      if (urlChanged && fabCleanup) {
+        fabCleanup();
+        fabCleanup = null;
+      }
+
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(init, 800);
     });
 
+    lastUrl = location.href;
     observer.observe(document.body, { childList: true, subtree: true });
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -73,6 +106,7 @@ export default defineContentScript({
 
     ctx.onInvalidated(() => {
       observer.disconnect();
+      if (debounceTimer) clearTimeout(debounceTimer);
       if (fabCleanup) fabCleanup();
     });
   },
