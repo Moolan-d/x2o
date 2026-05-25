@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'wxt';
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string };
+const extensionVersion = process.env.EXTENSION_VERSION ?? pkg.version;
 
 export default defineConfig({
   manifest: {
-    name: 'X Article Translator',
+    name: 'X2O - X Article Translator',
+    version: extensionVersion,
+    version_name: extensionVersion,
     description: 'Capture X Articles, translate via LLM, export to Obsidian',
     permissions: ['activeTab', 'storage', 'scripting'],
     host_permissions: [
